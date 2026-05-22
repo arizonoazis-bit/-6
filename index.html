@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#06060f">
+<title>Программатор Желаний</title>
+<style>
+/* ── SYSTEM SERIF stack (no Google Fonts) ──────────────────
+   Looks great on every device, zero network requests        */
+:root {
+  --serif: Georgia, 'Times New Roman', serif;
+  --sans:  -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --bg:   #06060f;
+  --s1:   #0e0e1e;
+  --s2:   #141428;
+  --gold: #c9a24a;
+  --glo:  #e2bf6e;
+  --pur:  #7a5aaa;
+  --tx:   #eae6d8;
+  --txd:  rgba(234,230,216,.54);
+  --txm:  rgba(234,230,216,.28);
+  --brd:  rgba(201,162,74,.18);
+  --brdh: rgba(201,162,74,.42);
+  --r8:   8px;
+  --r12:  12px;
+  --r16:  16px;
+  --r22:  22px;
+}
+
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+
+body {
+  background: var(--bg);
+  color: var(--tx);
+  font-family: var(--serif);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── CANVAS ────────────────────────────────────────────── */
+#sky {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+}
+
+/* ── SHELL ─────────────────────────────────────────────── */
+.shell {
+  position: relative; z-index: 1;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 18px calc(env(safe-area-inset-bottom,0px) + 128px);
+}
+
+/* ── HEADER ────────────────────────────────────────────── */
+.hdr {
+  text-align: center;
+  padding: 52px 0 26px;
+}
+
+.orb-wrap {
+  width: 64px; height: 64px;
+  margin: 0 auto 18px;
+  position: relative;
+}
+.orb-wrap::after {
+  content: '';
+  position: absolute; inset: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201,162,74,.22) 0%, transparent 68%);
+  animation: pulse 3.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:.5} 50%{transform:scale(1.3);opacity:1} }
+
+.orb-wrap svg { width:100%; height:100%; filter: drop-shadow(0 0 14px rgba(201,162,74,.5)); }
+
+.app-name {
+  font-family: var(--serif);
+  font-size: clamp(22px, 5.5vw, 38px);
+  font-weight: 400;
+  letter-spacing: .14em;
+  color: var(--glo);
+  text-shadow: 0 0 50px rgba(201,162,74,.32), 0 2px 6px rgba(0,0,0,.8);
+}
+.app-sub {
+  font-style: italic;
+  font-size: 12px;
+  letter-spacing: .26em;
+  color: var(--txm);
+  margin-top: 5px;
+}
+.badge-zone { margin-top: 10px; min-height: 24px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(201,162,74,.1);
+  border: 1px solid rgba(201,162,74,.28);
+  border-radius: 100px;
+  padding: 3px 14px;
+  font-size: 10px; letter-spacing: .2em;
+  color: var(--gold);
+  font-family: var(--sans);
+  text-transform: uppercase;
+}
+
+/* ── MOTIVE ────────────────────────────────────────────── */
+.motive {
+  position: relative; overflow: hidden;
+  background: linear-gradient(120deg,rgba(201,162,74,.07),rgba(122,90,170,.07));
+  border: 1px solid var(--brd);
+  border-radius: var(--r12);
+  padding: 16px 20px;
+  margin: 0 0 16px;
+  text-align: center;
+}
+.motive::before {
+  content: '';
+  position: absolute; top:0; left:-100%; width:50%; height:100%;
+  background: linear-gradient(90deg,transparent,rgba(201,162,74,.06),transparent);
+  animation: sweep 5s linear infinite;
+}
+@keyframes sweep { 0%{left:-100%} 100%{left:200%} }
+.motive-t {
+  font-style: italic;
+  font-size: clamp(15px, 3.5vw, 18px);
+  color: var(--glo);
+  letter-spacing: .04em;
+  transition: opacity .55s, transform .55s;
+}
+.motive-t.out { opacity: 0; transform: translateY(5px); }
+
+/* ── COUNTDOWN ─────────────────────────────────────────── */
+.cdown {
+  display: flex; align-items: center; gap: 14px;
+  background: linear-gradient(135deg,var(--s1),var(--s2));
+  border: 1px solid var(--brd);
+  border-radius: var(--r16);
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 0 50px rgba(201,162,74,.1);
+}
+.bell { font-size: 24px; animation: swing 2.6s ease-in-out infinite; }
+@keyframes swing { 0%,100%{transform:rotate(-11deg)} 50%{transform:rotate(11deg)} }
+.cdown-lbl {
+  font-family: var(--sans);
+  font-size: 9px; letter-spacing: .28em;
+  text-transform: uppercase; color: var(--txm);
+  margin-bottom: 3px;
+}
+.cdown-days {
+  font-size: clamp(20px,4.5vw,28px); color: var(--glo);
+  text-shadow: 0 0 20px rgba(201,162,74,.28);
+}
+.cdown-days b { font-size: clamp(30px,7vw,44px); margin-right:5px; }
+
+/* ── TABS (mobile) ─────────────────────────────────────── */
+.tabs {
+  display: flex; gap: 5px;
+  background: var(--s1); border: 1px solid var(--brd);
+  border-radius: var(--r12); padding: 4px;
+  margin-bottom: 14px;
+}
+.tb {
+  flex: 1; padding: 10px 6px;
+  background: none; border: none; border-radius: 9px;
+  color: var(--txm);
+  font-family: var(--sans);
+  font-size: 11px; letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.tb.on { background: rgba(201,162,74,.1); color: var(--glo); }
+
+.pane { display: none; animation: fadein .3s ease; }
+.pane.on { display: block; }
+@keyframes fadein { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+/* Desktop: grid, hide tabs */
+@media (min-width:660px) {
+  .tabs { display: none; }
+  .pane { display: block !important; animation: none; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+}
+.duo { display: contents; }
+
+/* ── CARD ──────────────────────────────────────────────── */
+.card {
+  background: linear-gradient(155deg,var(--s1),var(--s2));
+  border: 1px solid var(--brd);
+  border-radius: var(--r16);
+  padding: 20px;
+  box-shadow: 0 8px 40px rgba(0,0,0,.55);
+}
+.card-lbl {
+  font-family: var(--sans);
+  font-size: 9px; letter-spacing: .3em;
+  text-transform: uppercase; color: var(--txm);
+  margin-bottom: 14px;
+}
+
+/* ── INPUT ─────────────────────────────────────────────── */
+textarea {
+  width: 100%;
+  background: rgba(255,255,255,.03);
+  border: 1px solid var(--brd);
+  border-radius: var(--r8);
+  padding: 13px 14px;
+  color: var(--tx);
+  font-family: var(--serif);
+  font-size: 16px;
+  resize: none; outline: none;
+  height: 76px;
+  transition: border-color .3s, box-shadow .3s;
+  -webkit-appearance: none;
+  margin-bottom: 10px;
+}
+textarea:focus { border-color: var(--brdh); box-shadow: 0 0 22px rgba(201,162,74,.12); }
+textarea::placeholder { color: var(--txm); }
+
+.counter {
+  text-align: right;
+  font-family: var(--sans);
+  font-size: 10px; color: var(--txm);
+  margin-bottom: 10px; letter-spacing: .1em;
+}
+
+/* ── BUTTON ADD ────────────────────────────────────────── */
+.btn-add {
+  width: 100%; padding: 13px;
+  background: linear-gradient(135deg, #7a5218, var(--gold) 50%, #7a5218);
+  background-size: 200% 100%;
+  border: none; border-radius: var(--r8);
+  color: #06060f;
+  font-family: var(--sans);
+  font-size: 11px; letter-spacing: .22em;
+  text-transform: uppercase;
+  cursor: pointer; font-weight: 600;
+  transition: background-position .5s, transform .2s, box-shadow .3s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-add:hover { background-position: 100% 0; transform: translateY(-1px); box-shadow: 0 8px 26px rgba(201,162,74,.28); }
+.btn-add:active { transform: translateY(1px); }
+
+/* ── WISH LIST ─────────────────────────────────────────── */
+.wlist { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width:660px) {
+  .wlist { max-height: 450px; overflow-y: auto; padding-right: 3px; }
+  .wlist::-webkit-scrollbar { width: 3px; }
+  .wlist::-webkit-scrollbar-thumb { background: var(--brd); border-radius: 3px; }
+}
+
+.wcard {
+  background: linear-gradient(135deg,rgba(201,162,74,.05),rgba(122,90,170,.05));
+  border: 1px solid rgba(201,162,74,.13);
+  border-radius: var(--r12);
+  padding: 13px 14px;
+  position: relative; overflow: hidden;
+  animation: cardIn .42s cubic-bezier(.34,1.56,.64,1);
+  transition: border-color .3s, transform .22s;
+}
+.wcard:hover { border-color: var(--brdh); transform: translateX(3px); }
+.wcard.top { border-color: rgba(201,162,74,.36); }
+.wcard.top::before {
+  content: '';
+  position: absolute; left:0; top:0; bottom:0; width:3px;
+  background: linear-gradient(180deg, var(--glo), var(--pur));
+  border-radius: 3px 0 0 3px;
+}
+@keyframes cardIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:none} }
+
+.wcard-row { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 8px; }
+.wico  { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+.wtxt  { font-size: clamp(15px,3.2vw,17px); color: var(--tx); line-height: 1.3; flex: 1; }
+.wdel  {
+  background: none; border: none; color: var(--txm);
+  font-size: 13px; cursor: pointer;
+  padding: 2px 5px; border-radius: 4px; flex-shrink: 0;
+  transition: color .2s, background .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.wdel:hover { color: #e06060; background: rgba(224,96,96,.1); }
+
+.wdate {
+  display: flex; align-items: center; gap: 5px;
+  font-family: var(--sans);
+  font-size: 11px; letter-spacing: .13em; color: var(--gold);
+}
+.wdays { margin-left: auto; font-size: 10px; color: var(--txm); }
+
+/* ── EMPTY ─────────────────────────────────────────────── */
+.empty { text-align: center; padding: 32px 14px; color: var(--txm); }
+.empty-ico { font-size: 36px; margin-bottom: 12px; opacity: .35; animation: float 4s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+.empty-txt { font-style: italic; font-size: 15px; }
+
+/* ── CTA ───────────────────────────────────────────────── */
+.cta-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+  background: linear-gradient(0deg, var(--bg) 55%, transparent);
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom,0px));
+  text-align: center;
+}
+.cta-inner { max-width: 500px; margin: 0 auto; }
+.btn-cta {
+  width: 100%; padding: 17px 26px;
+  background: linear-gradient(135deg, var(--s2), #1c1c36);
+  border: 1px solid var(--gold); border-radius: var(--r12);
+  color: var(--glo);
+  font-family: var(--sans);
+  font-size: 11px; letter-spacing: .22em;
+  text-transform: uppercase;
+  cursor: pointer; position: relative; overflow: hidden;
+  box-shadow: 0 0 36px rgba(201,162,74,.16);
+  transition: transform .3s, box-shadow .3s, border-color .3s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-cta::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg,rgba(201,162,74,.1),rgba(122,90,170,.08));
+  opacity: 0; transition: opacity .3s;
+}
+.btn-cta:hover::before { opacity: 1; }
+.btn-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 44px rgba(201,162,74,.3); border-color: var(--glo); }
+.btn-cta:active { transform: translateY(1px); }
+.cta-sub {
+  font-family: var(--sans);
+  font-size: 10px; color: var(--txm);
+  margin-top: 7px; letter-spacing: .14em;
+}
+
+/* ── MODAL ─────────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(6,6,15,.9); backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .38s;
+}
+.overlay.on { opacity: 1; pointer-events: all; }
+.modal {
+  background: linear-gradient(160deg, #111124, #181830);
+  border: 1px solid var(--brd);
+  border-radius: var(--r22);
+  padding: 34px 28px;
+  max-width: 390px; width: 100%;
+  text-align: center; position: relative;
+  transform: scale(.88) translateY(22px);
+  transition: transform .44s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 50px 100px rgba(0,0,0,.7), 0 0 70px rgba(201,162,74,.1);
+}
+.overlay.on .modal { transform: scale(1) translateY(0); }
+
+.modal-x {
+  position: absolute; top: 13px; right: 13px;
+  background: none; border: none; color: var(--txm);
+  font-size: 17px; cursor: pointer;
+  padding: 5px 9px; border-radius: 6px;
+  transition: color .2s, background .2s;
+}
+.modal-x:hover { color: var(--tx); background: rgba(255,255,255,.06); }
+
+.modal-ico  { font-size: 46px; display: block; margin-bottom: 14px; animation: pulse 2.5s ease-in-out infinite; }
+.modal-h    { font-size: clamp(17px,4.5vw,22px); font-weight: 400; color: var(--glo); margin-bottom: 10px; letter-spacing: .06em; }
+.modal-body { font-size: 14px; color: var(--txd); line-height: 1.72; margin-bottom: 14px; }
+
+.flist { list-style: none; text-align: left; margin: 0 0 16px; display: flex; flex-direction: column; gap: 7px; }
+.flist li { font-size: 13px; color: var(--txd); display: flex; align-items: center; gap: 10px; }
+.flist li::before { content: '✦'; color: var(--gold); font-size: 9px; flex-shrink: 0; }
+
+.modal-price { font-size: 38px; font-weight: 700; color: var(--glo); margin-bottom: 2px; text-shadow: 0 0 28px rgba(201,162,74,.3); }
+.modal-psub  { font-family: var(--sans); font-size: 10px; letter-spacing: .22em; color: var(--txm); text-transform: uppercase; margin-bottom: 20px; }
+
+.btn-act {
+  display: block; width: 100%; padding: 15px;
+  background: linear-gradient(135deg,#7a5218,var(--gold) 50%,#7a5218);
+  background-size: 200% 100%;
+  border: none; border-radius: var(--r12);
+  color: #06060f;
+  font-family: var(--sans);
+  font-size: 11px; letter-spacing: .22em;
+  text-transform: uppercase; font-weight: 700;
+  cursor: pointer; text-decoration: none;
+  transition: background-position .5s, transform .2s, box-shadow .3s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-act:hover { background-position: 100% 0; transform: translateY(-1px); box-shadow: 0 10px 28px rgba(201,162,74,.42); }
+
+.modal-disc { font-family: var(--sans); font-size: 11px; color: var(--txm); margin-top: 11px; line-height: 1.6; letter-spacing: .04em; }
+
+/* ── TOAST ─────────────────────────────────────────────── */
+.toast {
+  position: fixed; z-index: 200;
+  background: var(--s2); border: 1px solid var(--brd);
+  border-radius: var(--r12);
+  padding: 12px 17px;
+  font-family: var(--sans); font-size: 13px; color: var(--tx);
+  box-shadow: 0 10px 38px rgba(0,0,0,.5);
+  pointer-events: none;
+  /* desktop */
+  top: 18px; right: 18px; max-width: 270px;
+  transform: translateX(120%);
+  transition: transform .4s cubic-bezier(.34,1.56,.64,1);
+}
+@media (max-width:659px) {
+  .toast {
+    top: calc(12px + env(safe-area-inset-top,0px));
+    left: 14px; right: 14px; max-width: none;
+    text-align: center;
+    transform: translateY(-120%);
+  }
+  .toast.on { transform: translateY(0) !important; }
+}
+.toast.on { transform: translateX(0); }
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+
+<div class="shell">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="orb-wrap">
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="31" stroke="rgba(201,162,74,.28)" stroke-width="1"/>
+        <circle cx="32" cy="32" r="24" stroke="rgba(201,162,74,.1)" stroke-width=".6" stroke-dasharray="3 5"/>
+        <path d="M32 9L35 23L50 23L38.5 31.5L43 47L32 39L21 47L25.5 31.5L14 23L29 23Z"
+              fill="rgba(201,162,74,.12)" stroke="#c9a24a" stroke-width="1.2" stroke-linejoin="round"/>
+        <circle cx="32" cy="32" r="3" fill="#c9a24a" opacity=".9"/>
+        <circle cx="32" cy="32" r="1.3" fill="#e2bf6e"/>
+      </svg>
+    </div>
+    <h1 class="app-name">Программатор Желаний</h1>
+    <p class="app-sub">Запусти силу намерения</p>
+    <div class="badge-zone">
+      <span class="badge" id="badge" style="display:none">✦ Путь Активирован</span>
+    </div>
+  </header>
+
+  <!-- MOTIVE -->
+  <div class="motive">
+    <p class="motive-t" id="motive-t">Каждое желание уже начало своё путешествие к тебе</p>
+  </div>
+
+  <!-- COUNTDOWN -->
+  <div class="cdown" id="cdown" style="display:none">
+    <div class="bell">🔔</div>
+    <div>
+      <div class="cdown-lbl">До исполнения главного желания</div>
+      <div class="cdown-days"><b id="cdays">—</b>дней</div>
+    </div>
+  </div>
+
+  <!-- TABS (mobile only) -->
+  <div class="tabs">
+    <button class="tb on" onclick="switchTab('in',this)">✦ Желание</button>
+    <button class="tb"    onclick="switchTab('ls',this)">📋 Список</button>
+  </div>
+
+  <div class="duo">
+    <!-- INPUT PANE -->
+    <div class="pane on" id="pane-in">
+      <div class="card">
+        <div class="card-lbl">Введи своё желание</div>
+        <textarea id="inp" placeholder="Напиши своё желание…" maxlength="200"></textarea>
+        <div class="counter" id="ctr">0 / 10</div>
+        <button class="btn-add" onclick="addWish()">✦ Запрограммировать</button>
+      </div>
+    </div>
+
+    <!-- LIST PANE -->
+    <div class="pane" id="pane-ls">
+      <div class="card">
+        <div class="card-lbl">Твои желания</div>
+        <div class="wlist" id="wlist">
+          <div class="empty">
+            <div class="empty-ico">🌟</div>
+            <div class="empty-txt">Твои желания появятся здесь</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /shell -->
+
+<!-- CTA BAR -->
+<div class="cta-bar">
+  <div class="cta-inner">
+    <button class="btn-cta" onclick="openModal()">🔥 &nbsp;Узнать путь к исполнению</button>
+    <p class="cta-sub">Активирует процесс достижения · $1 / месяц</p>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="outsideClose(event)">
+  <div class="modal" id="modal">
+    <button class="modal-x" onclick="closeModal()">✕</button>
+    <span class="modal-ico">✨</span>
+    <h2 class="modal-h">Активируй своё желание</h2>
+    <p class="modal-body">Ты уже сделал первый шаг — записал желание.<br>Теперь запусти процесс достижения:</p>
+    <ul class="flist">
+      <li>Персональный маршрут к каждому желанию</li>
+      <li>Ежедневные напоминания и аффирмации</li>
+      <li>Особые послания в ключевые моменты</li>
+      <li>Трекер прогресса и точки роста</li>
+    </ul>
+    <div class="modal-price">$1</div>
+    <div class="modal-psub">в месяц · отмена в любой момент</div>
+    <a class="btn-act"
+       href="https://web.tribute.tg/s/dDQ"
+       target="_blank" rel="noopener"
+       onclick="onSubscribeClick()">✦ Активировать путь</a>
+    <p class="modal-disc">Подписка повышает вероятность исполнения желания — за счёт фокуса, намерения и ежедневного напоминания о цели.</p>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toast-msg"></span></div>
+
+<script>
+/* ────────────────────────────────────────────────────────
+   CANVAS STARFIELD  (pure vanilla, no libraries)
+──────────────────────────────────────────────────────── */
+(function () {
+  var cv = document.getElementById('sky');
+  var cx = cv.getContext('2d');
+  var W, H, stars = [], meteors = [], sparks = [];
+
+  function resize() {
+    W = cv.width  = window.innerWidth;
+    H = cv.height = window.innerHeight;
+    makeStars();
+  }
+
+  function makeStars() {
+    stars = [];
+    var n = Math.min(Math.floor(W * H / 3800), 220);
+    for (var i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.3 + .2,
+        a: Math.random(),
+        da: (Math.random() - .5) * .006,
+        warm: Math.random() < .15
+      });
+    }
+  }
+
+  function addMeteor() {
+    meteors.push({
+      x: Math.random() * W * .72,
+      y: Math.random() * H * .38,
+      vx: 4.5 + Math.random() * 5,
+      vy: 2.5 + Math.random() * 3,
+      a: 1, trail: []
+    });
+  }
+
+  function burst(x, y) {
+    for (var i = 0; i < 10; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var spd = 1 + Math.random() * 3;
+      sparks.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        a: 1,
+        r: .8 + Math.random() * 2
+      });
+    }
+  }
+
+  function loop() {
+    cx.clearRect(0, 0, W, H);
+
+    // nebula glow
+    var g = cx.createRadialGradient(W*.14, H*.18, 0, W*.14, H*.18, W*.42);
+    g.addColorStop(0, 'rgba(90,50,150,.06)');
+    g.addColorStop(1, 'transparent');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+
+    var g2 = cx.createRadialGradient(W*.86, H*.78, 0, W*.86, H*.78, W*.38);
+    g2.addColorStop(0, 'rgba(170,120,30,.05)');
+    g2.addColorStop(1, 'transparent');
+    cx.fillStyle = g2; cx.fillRect(0, 0, W, H);
+
+    // stars
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      s.a += s.da;
+      if (s.a >= 1 || s.a <= .08) s.da = -s.da;
+      cx.beginPath();
+      cx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      cx.fillStyle = s.warm
+        ? 'rgba(200,170,100,' + s.a + ')'
+        : 'rgba(230,225,255,' + s.a + ')';
+      cx.fill();
+    }
+
+    // meteors
+    meteors = meteors.filter(function (m) {
+      m.trail.push({ x: m.x, y: m.y });
+      if (m.trail.length > 24) m.trail.shift();
+      m.x += m.vx; m.y += m.vy; m.a -= .028;
+      if (m.a <= 0) { burst(m.x, m.y); return false; }
+      for (var t = 0; t < m.trail.length; t++) {
+        var tp = m.trail[t];
+        var fa = (t / m.trail.length) * m.a * .65;
+        cx.beginPath();
+        cx.arc(tp.x, tp.y, .7 + t * .04, 0, Math.PI * 2);
+        cx.fillStyle = 'rgba(225,195,120,' + fa + ')';
+        cx.fill();
+      }
+      cx.beginPath(); cx.arc(m.x, m.y, 1.6, 0, Math.PI * 2);
+      cx.fillStyle = 'rgba(255,245,200,' + m.a + ')'; cx.fill();
+      return true;
+    });
+
+    // sparks
+    sparks = sparks.filter(function (p) {
+      p.x += p.vx; p.y += p.vy; p.vy += .06; p.a -= .024;
+      cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      cx.fillStyle = 'rgba(220,175,80,' + p.a + ')'; cx.fill();
+      return p.a > 0;
+    });
+
+    requestAnimationFrame(loop);
+  }
+
+  setInterval(addMeteor, 4800);
+  window.addEventListener('resize', resize);
+  resize();
+  loop();
+}());
+
+/* ────────────────────────────────────────────────────────
+   APP
+──────────────────────────────────────────────────────── */
+var MOTIVES = [
+  'Ты уже близко. Остался один шаг',
+  'Не упусти этот момент',
+  'Желание ждёт твоего решения',
+  'Активируй исполнение — время пришло',
+  'Ты почти у цели',
+  'Вселенная уже слышит тебя',
+  'Каждый день приближает тебя к мечте',
+  'Твоё намерение сильнее, чем ты думаешь',
+  'Один шаг отделяет тебя от начала пути',
+  'Желание уже начало своё движение к тебе'
+];
+
+var TYPES = [
+  { k: ['деньги','рубл','доллар','евро','млн','тысяч','зарабат','доход','бизнес','прибыль'], m: [8,14],  e: '💰' },
+  { k: ['машин','автомобил','авто','bmw','mercedes','tesla','porsche'],                      m: [10,18], e: '🚗' },
+  { k: ['квартир','дом','жильё','недвижим','переехат'],                                      m: [14,24], e: '🏠' },
+  { k: ['путешеств','поехат','отдых','отпуск','страну','загранич'],                          m: [3,8],   e: '✈️' },
+  { k: ['здоров','похудет','спорт','фитнес','вес','форм'],                                   m: [4,10],  e: '💪' },
+  { k: ['любов','отношен','встрет','пару','семь','свадьб'],                                  m: [4,12],  e: '💞' },
+  { k: ['работ','карьер','должност','повышен','уволиться'],                                   m: [3,8],   e: '📈' },
+  { k: ['учёб','университет','диплом','курс','образован'],                                   m: [6,18],  e: '🎓' }
+];
+
+var wishes     = JSON.parse(localStorage.getItem('wpw') || '[]');
+var subscribed = localStorage.getItem('wps') === '1';
+var notifTimer = null;
+var toastTimer = null;
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function detectEmoji(t) {
+  var l = t.toLowerCase();
+  for (var i = 0; i < TYPES.length; i++)
+    if (TYPES[i].k.some(function(k){ return l.indexOf(k) !== -1; }))
+      return TYPES[i].e;
+  return '🎯';
+}
+function genDate(t) {
+  var l = t.toLowerCase(), r = [5,16];
+  for (var i = 0; i < TYPES.length; i++)
+    if (TYPES[i].k.some(function(k){ return l.indexOf(k) !== -1; })) { r = TYPES[i].m; break; }
+  var m = r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1));
+  var d = new Date();
+  d.setMonth(d.getMonth() + m);
+  d.setDate(1 + Math.floor(Math.random() * 28));
+  return d;
+}
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString('ru-RU',{ day:'2-digit', month:'2-digit', year:'numeric' });
+}
+function daysLeft(iso) {
+  var n = new Date(); n.setHours(0,0,0,0);
+  var d = new Date(iso); d.setHours(0,0,0,0);
+  return Math.round((d - n) / 86400000);
+}
+function save() { localStorage.setItem('wpw', JSON.stringify(wishes)); }
+
+/* render ─────────────────────────────────────────────── */
+function render() {
+  var list  = document.getElementById('wlist');
+  var ctr   = document.getElementById('ctr');
+  var cdown = document.getElementById('cdown');
+
+  ctr.textContent = wishes.length + ' / 10';
+
+  if (!wishes.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-ico">🌟</div><div class="empty-txt">Твои желания появятся здесь</div></div>';
+    cdown.style.display = 'none';
+    return;
+  }
+
+  list.innerHTML = wishes.map(function(w, i) {
+    return '<div class="wcard' + (i === 0 ? ' top' : '') + '">' +
+      '<div class="wcard-row">' +
+        '<span class="wico">' + w.e + '</span>' +
+        '<span class="wtxt">' + esc(w.t) + '</span>' +
+        '<button class="wdel" onclick="delWish(' + i + ')">✕</button>' +
+      '</div>' +
+      '<div class="wdate">📅 ' + fmtDate(w.d) +
+        '<span class="wdays">' + daysLeft(w.d) + ' дней</span></div>' +
+    '</div>';
+  }).join('');
+
+  document.getElementById('cdays').textContent = daysLeft(wishes[0].d) + ' ';
+  cdown.style.display = 'flex';
+}
+
+/* actions ────────────────────────────────────────────── */
+function addWish() {
+  var inp = document.getElementById('inp');
+  var t   = (inp.value || '').trim();
+  if (!t)               { toast('✍️ Напиши своё желание'); return; }
+  if (wishes.length>=10){ toast('✦ Максимум 10 желаний');  return; }
+  var d = genDate(t);
+  wishes.unshift({ t: t, e: detectEmoji(t), d: d.toISOString() });
+  save();
+  inp.value = '';
+  render();
+  toast('🌟 Запрограммировано на ' + fmtDate(d.toISOString()));
+  // auto-switch to list on mobile
+  var listBtn = document.querySelectorAll('.tb')[1];
+  if (listBtn && !listBtn.classList.contains('on')) switchTab('ls', listBtn);
+}
+
+function delWish(i) { wishes.splice(i, 1); save(); render(); }
+
+/* modal ──────────────────────────────────────────────── */
+function openModal()  { document.getElementById('overlay').classList.add('on'); }
+function closeModal() { document.getElementById('overlay').classList.remove('on'); }
+function outsideClose(e) { if (e.target === document.getElementById('overlay')) closeModal(); }
+function onSubscribeClick() {
+  localStorage.setItem('wps','1');
+  subscribed = true;
+  document.getElementById('badge').style.display = 'inline-flex';
+  setTimeout(closeModal, 600);
+  startNotifs();
+}
+
+/* toast ──────────────────────────────────────────────── */
+function toast(msg) {
+  var el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 3600);
+}
+
+/* notifications ──────────────────────────────────────── */
+function startNotifs() {
+  if (!subscribed || !wishes.length) return;
+  if (notifTimer) clearInterval(notifTimer);
+  var msgs = [
+    '🔔 До твоей цели осталось ' + daysLeft(wishes[0].d) + ' дней',
+    '✨ Ты приближаешься к своей мечте',
+    '🌟 Не забывай, чего ты хочешь'
+  ];
+  var i = 0;
+  notifTimer = setInterval(function(){ toast(msgs[i++ % msgs.length]); }, 28000);
+}
+
+/* motive rotation ────────────────────────────────────── */
+function rotateMotive() {
+  var el = document.getElementById('motive-t');
+  el.classList.add('out');
+  setTimeout(function(){
+    el.textContent = MOTIVES[Math.floor(Math.random() * MOTIVES.length)];
+    el.classList.remove('out');
+  }, 600);
+}
+setInterval(rotateMotive, 8000);
+
+/* tabs ───────────────────────────────────────────────── */
+function switchTab(name, btn) {
+  document.querySelectorAll('.pane').forEach(function(p){ p.classList.remove('on'); });
+  document.querySelectorAll('.tb').forEach(function(b){ b.classList.remove('on'); });
+  document.getElementById('pane-' + name).classList.add('on');
+  btn.classList.add('on');
+}
+
+/* keyboard ───────────────────────────────────────────── */
+document.getElementById('inp').addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addWish(); }
+});
+
+/* init ───────────────────────────────────────────────── */
+if (subscribed) document.getElementById('badge').style.display = 'inline-flex';
+startNotifs();
+render();
+</script>
+</body>
+</html>
